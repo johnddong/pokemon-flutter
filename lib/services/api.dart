@@ -1,5 +1,4 @@
 import 'package:http/http.dart' as http;
-import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/evolution_chain.dart';
 import 'package:pokemon/models/gender_info.dart';
 import 'package:pokemon/models/generation_info.dart';

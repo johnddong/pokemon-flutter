@@ -3,11 +3,13 @@ import 'package:pokemon/models/evolution_chain.dart';
 import 'package:pokemon/models/gender_info.dart';
 import 'package:pokemon/models/generation_info.dart';
 import 'package:pokemon/models/pokemon.dart';
+import 'package:pokemon/models/pokemon_list_item.dart';
 import 'package:pokemon/models/pokemon_stat.dart';
 import 'package:pokemon/screens/pokemon_generation_screen.dart';
 import 'package:pokemon/screens/pokemon_type_screen.dart';
 import 'package:pokemon/services/api.dart';
 import 'package:pokemon/extensions/string_capitalized.dart';
+import 'package:pokemon/services/favorites_store.dart';
 import 'package:pokemon/theme/type_colors.dart';
 
 class PokemonDetailScreen extends StatefulWidget {
@@ -31,22 +33,50 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
     })
   >
   _speciesFuture;
+  bool _isFavorite = false;
 
   @override
   void initState() {
     super.initState();
+    // get pokemon
     _pokemonFuture = PokemonApi.getPokemonByName(widget.idOrName);
+    // get species
     _speciesFuture = _pokemonFuture.then(
       (pokemon) => PokemonApi.getSpecies(pokemon.id),
     );
+    // favorite toggle
+    _pokemonFuture.then((pokemon) async {
+      final fav = await FavoritesStore.isFavorite(pokemon.id);
+      if (mounted) setState(() => _isFavorite = fav);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text((widget.title ?? widget.idOrName).capitalized),
         actions: [
+          // favorite button
+          IconButton(
+            icon: _isFavorite
+                ? const Icon(Icons.star)
+                : const Icon(Icons.grade_outlined),
+            color: _isFavorite ? Colors.amber : null,
+            tooltip: _isFavorite ? 'Remove favorite' : 'Add favorite',
+            onPressed: () async {
+              final pokemon = await _pokemonFuture;
+              final pokemonUrl = Uri.https(
+                PokemonApi.host,
+                '/api/v2/pokemon/${pokemon.id}/',
+              ).toString();
+              // toggle favorite
+              await FavoritesStore.toggleItem(
+                PokemonListItem(name: pokemon.name, url: pokemonUrl),
+              );
+              if (mounted) setState(() => _isFavorite = !_isFavorite);
+            },
+          ),
+          // home button
           IconButton(
             icon: const Icon(Icons.home_outlined),
             tooltip: 'Home',
@@ -97,7 +127,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                 clipBehavior: Clip.none,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 210),
+                    padding: const EdgeInsets.only(top: 200),
                     child: SizedBox(
                       width: double.infinity,
                       child: Material(
@@ -451,13 +481,15 @@ class _Stat extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircleAvatar(
-                    radius: 10,
+                    radius: 11,
                     backgroundColor: typeColor(pokemon!.types[i]),
                     child: Padding(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(3),
                       child: Image.asset(
                         typeBadgeAsset(pokemon!.types[i]),
-                        filterQuality: FilterQuality.high,
+                        color: Colors.white,
+                        colorBlendMode: BlendMode.srcIn,
+                        filterQuality: FilterQuality.none,
                       ),
                     ),
                   ),
@@ -667,7 +699,7 @@ class _EvolutionChain extends StatelessWidget {
     for (var n = node; !n.isLeaf && n.evolvesTo.length == 1;) {
       n = n.evolvesTo.first;
       children
-        ..add(const Icon(Icons.arrow_forward, size: 20))
+        ..add(const Icon(Icons.arrow_right_alt, size: 20))
         ..add(_linkTo(context, n, _stage(n), currentSpecies: currentSpecies));
     }
     return Wrap(

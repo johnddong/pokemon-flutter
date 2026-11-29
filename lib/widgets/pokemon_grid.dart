@@ -9,8 +9,10 @@ import 'package:pokemon/services/api.dart';
 import 'package:pokemon/theme/type_colors.dart';
 
 class PokemonGrid extends StatefulWidget {
-  const PokemonGrid({super.key, required this.pokemon});
+  const PokemonGrid({super.key, required this.pokemon, this.onReturned});
+
   final PokemonListItem pokemon;
+  final VoidCallback? onReturned;
 
   @override
   State<PokemonGrid> createState() => _PokemonGridState();
@@ -37,8 +39,8 @@ class _PokemonGridState extends State<PokemonGrid> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          Navigator.of(context).push(
+        onTap: () async {
+          await Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) => PokemonDetailScreen(
                 idOrName: '${widget.pokemon.id}',
@@ -46,6 +48,8 @@ class _PokemonGridState extends State<PokemonGrid> {
               ),
             ),
           );
+          if (!mounted) return;
+          widget.onReturned?.call();
         },
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
