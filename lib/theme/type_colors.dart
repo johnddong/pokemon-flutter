@@ -25,7 +25,7 @@ Color typeColor(String type) {
   };
 }
 
-// white type glyph on transparent background (tint circle with typeColor in UI)
+/// White GO type glyph on transparent (tight-trimmed).
 String typeBadgeAsset(String type) => 'assets/types/$type.png';
 
 // card surface color for light and dark modes

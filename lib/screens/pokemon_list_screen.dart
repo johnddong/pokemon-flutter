@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pokemon/extensions/string_capitalized.dart';
 import 'package:pokemon/models/generation_info.dart';
 import 'package:pokemon/models/type_info.dart';
+import 'package:pokemon/screens/pokemon_favorite_screen.dart';
 import 'package:pokemon/screens/pokemon_generation_screen.dart';
 import 'package:pokemon/screens/pokemon_type_screen.dart';
 import 'package:pokemon/theme/region_starters.dart';
@@ -143,7 +144,17 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
           onSearch: _search,
         ),
         actions: [
-          // toggle theme
+          IconButton(
+            tooltip: 'Favorites',
+            icon: const Icon(Icons.favorite),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PokemonFavoriteScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             onPressed: widget.onToggleTheme,
             icon: Theme.of(context).brightness == Brightness.dark
