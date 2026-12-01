@@ -35,10 +35,10 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Colors.deepPurple;
+    const seed = Color(0xFF3B4CCA);
 
     return MaterialApp(
-      title: 'Pokédex APP',
+      title: 'Pokédex',
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
