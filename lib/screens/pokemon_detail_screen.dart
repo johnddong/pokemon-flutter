@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pokemon/models/ability_info.dart';
 import 'package:pokemon/models/evolution_chain.dart';
 import 'package:pokemon/models/gender_info.dart';
 import 'package:pokemon/models/generation_info.dart';
@@ -11,6 +12,7 @@ import 'package:pokemon/services/api.dart';
 import 'package:pokemon/extensions/string_capitalized.dart';
 import 'package:pokemon/services/favorites_store.dart';
 import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/type_badge.dart';
 
 class PokemonDetailScreen extends StatefulWidget {
   const PokemonDetailScreen({super.key, required this.idOrName, this.title});
@@ -49,6 +51,57 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
       final fav = await FavoritesStore.isFavorite(pokemon.id);
       if (mounted) setState(() => _isFavorite = fav);
     });
+  }
+
+  // show ability bottom sheet
+  Future<void> _showAbilityBottomSheet(AbilityInfo ability) async {
+    String effect;
+    try {
+      effect = await PokemonApi.getAbilityEffect(ability.name);
+    } catch (e) {
+      effect = 'No ability info available.';
+    }
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height / 3,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+
+                  children: [
+                    Text(
+                      ability.displayAbility,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      effect,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -300,7 +353,9 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                               // abilities
                                               _Stat(
                                                 label: 'Abilities:',
-                                                value: pokemon.displayAbilities,
+                                                pokemon: pokemon,
+                                                onAbilityTap:
+                                                    _showAbilityBottomSheet,
                                               ),
                                             ],
                                           ),
@@ -437,6 +492,7 @@ class _Stat extends StatelessWidget {
     this.gender,
     this.onTypeTap,
     this.onGenerationTap,
+    this.onAbilityTap,
   });
 
   final String label;
@@ -448,6 +504,7 @@ class _Stat extends StatelessWidget {
   final GenderInfo? gender;
   final void Function(String)? onTypeTap;
   final VoidCallback? onGenerationTap;
+  final void Function(AbilityInfo)? onAbilityTap;
 
   @override
   Widget build(BuildContext context) {
@@ -480,19 +537,7 @@ class _Stat extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: 11,
-                    backgroundColor: typeColor(pokemon!.types[i]),
-                    child: Padding(
-                      padding: const EdgeInsets.all(3),
-                      child: Image.asset(
-                        typeBadgeAsset(pokemon!.types[i]),
-                        color: Colors.white,
-                        colorBlendMode: BlendMode.srcIn,
-                        filterQuality: FilterQuality.none,
-                      ),
-                    ),
-                  ),
+                  TypeBadge(type: pokemon!.types[i]),
                   const SizedBox(width: 6),
                   _LinkText(pokemon!.types[i].capitalized, style: valueStyle),
                 ],
@@ -536,6 +581,20 @@ class _Stat extends StatelessWidget {
               ],
             ),
           )
+        // ability effect
+        else if (onAbilityTap != null && pokemon != null) ...[
+          for (final (index, ability)
+              in pokemon!.abilities
+                  .where((ability) => !ability.isHidden)
+                  .indexed) ...[
+            if (index > 0) Text(' / ', style: valueStyle),
+
+            GestureDetector(
+              onTap: () => onAbilityTap!(ability),
+              child: _LinkText(ability.displayAbility, style: valueStyle),
+            ),
+          ],
+        ]
         // value text
         else
           valueText,
@@ -580,7 +639,7 @@ class _EvolutionChain extends StatelessWidget {
   final ColorScheme colorScheme;
   final double imageSize;
 
-  Widget _stage(EvolutionChainInfo n) => Row(
+  Widget _stage(EvolutionChainInfo n, {String? caption}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
       Image.network(
@@ -590,16 +649,34 @@ class _EvolutionChain extends StatelessWidget {
         fit: BoxFit.contain,
       ),
       const SizedBox(width: 8),
-      Text(
-        n.displayName,
-        style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
+      SizedBox(
+        height: imageSize,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            Text(
+              n.displayName,
+              style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
+            ),
+            if (caption != null) ...[
+              Text(
+                caption,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.outline,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     ],
   );
 
   @override
   Widget build(BuildContext context) {
-    final stage = _stage(node);
+    final caption = node.isLeaf ? 'No evolution' : null;
+    final stage = _stage(node, caption: caption);
 
     // Leaf stage
     if (node.isLeaf) {
@@ -642,12 +719,20 @@ class _EvolutionChain extends StatelessWidget {
               // show only one possible evolution
               if (node.species != currentSpecies &&
                   branchTowardCurrent != null) ...[
-                _EvolutionChain(
-                  node: branchTowardCurrent,
-                  currentSpecies: currentSpecies,
-                  textTheme: textTheme,
-                  colorScheme: colorScheme,
-                ),
+                branchTowardCurrent.isLeaf
+                    ? _linkTo(
+                        context,
+                        branchTowardCurrent,
+                        _stage(branchTowardCurrent), // no caption
+                        currentSpecies: currentSpecies,
+                      )
+                    : // recursive call
+                      _EvolutionChain(
+                        node: branchTowardCurrent,
+                        currentSpecies: currentSpecies,
+                        textTheme: textTheme,
+                        colorScheme: colorScheme,
+                      ),
               ],
             ],
           ),
@@ -674,13 +759,21 @@ class _EvolutionChain extends StatelessWidget {
                       runSpacing: 16,
                       children: [
                         for (final child in node.evolvesTo)
-                          _EvolutionChain(
-                            node: child,
-                            currentSpecies: currentSpecies,
-                            textTheme: textTheme,
-                            colorScheme: colorScheme,
-                            imageSize: 36,
-                          ),
+                          child.isLeaf
+                              ? _linkTo(
+                                  context,
+                                  child,
+                                  _stage(child), // no caption
+                                  currentSpecies: currentSpecies,
+                                )
+                              : // recursive call
+                                _EvolutionChain(
+                                  node: child,
+                                  currentSpecies: currentSpecies,
+                                  textTheme: textTheme,
+                                  colorScheme: colorScheme,
+                                  imageSize: 36,
+                                ),
                       ],
                     ),
                   ],

@@ -18,9 +18,9 @@ class EvolutionChainInfo {
   String get spriteUrl =>
       'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/$id.png';
 
-  // no evolution
+  // end of this evolution path
   bool get isLeaf => evolvesTo.isEmpty;
-  // more than one possible evolution
+  // more than one next evolution
   bool get isBranch => evolvesTo.length > 1;
 
   // stage label: 'none' | 'first' | 'second' | 'third'

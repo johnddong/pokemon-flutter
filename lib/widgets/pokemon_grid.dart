@@ -1,12 +1,12 @@
 import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:pokemon/extensions/string_capitalized.dart';
 import 'package:pokemon/models/pokemon.dart';
 import 'package:pokemon/models/pokemon_list_item.dart';
 import 'package:pokemon/screens/pokemon_detail_screen.dart';
 import 'package:pokemon/services/api.dart';
 import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/skeletons/type_badge_skeleton.dart';
+import 'package:pokemon/widgets/type_badge.dart';
 
 class PokemonGrid extends StatefulWidget {
   const PokemonGrid({super.key, required this.pokemon, this.onReturned});
@@ -20,11 +20,22 @@ class PokemonGrid extends StatefulWidget {
 
 class _PokemonGridState extends State<PokemonGrid> {
   late Future<Pokemon> _pokemonDetailFuture;
+
   @override
   void initState() {
     super.initState();
     // fetch the pokemon details (pass id or name both work)
     _pokemonDetailFuture = PokemonApi.getPokemonByName('${widget.pokemon.id}');
+  }
+
+  @override
+  void didUpdateWidget(PokemonGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pokemon.id != widget.pokemon.id) {
+      _pokemonDetailFuture = PokemonApi.getPokemonByName(
+        '${widget.pokemon.id}',
+      );
+    }
   }
 
   @override
@@ -56,9 +67,15 @@ class _PokemonGridState extends State<PokemonGrid> {
           child: FutureBuilder<Pokemon>(
             future: _pokemonDetailFuture,
             builder: (context, snapshot) {
-              if (!snapshot.hasData) return const SizedBox(height: 16);
+              final types = snapshot.data?.id == pokemon.id
+                  ? snapshot.data!.types
+                  : null;
+
               // glow color for image
-              final glow = typeColor(snapshot.data!.types.first);
+              final glow = types != null
+                  ? typeColor(types.first).withValues(alpha: 0.2)
+                  : Colors.transparent;
+
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -88,7 +105,7 @@ class _PokemonGridState extends State<PokemonGrid> {
                                   child: Container(
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: glow.withValues(alpha: 0.2),
+                                      color: glow,
                                     ),
                                   ),
                                 ),
@@ -114,9 +131,16 @@ class _PokemonGridState extends State<PokemonGrid> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 10),
                   // circle of types
-                  _TypeRow(types: snapshot.data!.types),
+                  SizedBox(
+                    height: 20,
+                    child: Center(
+                      child: types == null
+                          ? const _TypeRowSkeleton()
+                          : _TypeRow(types: types),
+                    ),
+                  ),
                 ],
               );
             },
@@ -138,16 +162,28 @@ class _TypeRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < types.length; i++) ...[
-            if (i > 0) SizedBox(width: 10),
-            Icon(Icons.circle, size: 10, color: typeColor(types[i])),
-            SizedBox(width: 4),
-            Text(
-              types[i].capitalized,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            if (i > 0) const SizedBox(width: 8),
+            TypeBadge(type: types[i], radius: 10),
           ],
         ],
       ),
+    );
+  }
+}
+
+class _TypeRowSkeleton extends StatelessWidget {
+  const _TypeRowSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < 2; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          const TypeBadgeSkeleton(),
+        ],
+      ],
     );
   }
 }

@@ -237,6 +237,30 @@ class PokemonApi {
       evolutionChain: evolutionChainInfo,
     );
   }
+
+  // get ability short effect
+  static Future<String> getAbilityEffect(String abilityName) async {
+    final response = await http.get(
+      Uri.https(host, '/api/v2/ability/$abilityName'),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load ability effect: ${response.statusCode}');
+    }
+
+    final Map<String, dynamic> data = json.decode(response.body);
+
+    final effectEntries = data['effect_entries'] as List;
+    final english = effectEntries.where(
+      (entry) => entry['language']['name'] == 'en',
+    );
+
+    if (english.isEmpty) throw Exception('No English ability effect');
+
+    final effect = english.last['short_effect'] as String;
+
+    return effect;
+  }
 }
 
 /**

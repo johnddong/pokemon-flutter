@@ -30,11 +30,11 @@ class _PokemonFavoriteScreenState extends State<PokemonFavoriteScreen> {
   }
 
   Future<void> _confirmClearFavorites() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAdaptiveDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog.adaptive(
         title: const Text('Clear favorites'),
-        content: const Text('Clear all favorites?'),
+        content: const Text('Clear all?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
