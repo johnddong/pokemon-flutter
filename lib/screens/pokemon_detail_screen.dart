@@ -54,53 +54,12 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
   }
 
   // show ability bottom sheet
-  Future<void> _showAbilityBottomSheet(AbilityInfo ability) async {
-    String effect;
-    try {
-      effect = await PokemonApi.getAbilityEffect(ability.name);
-    } catch (e) {
-      effect = 'No ability info available.';
-    }
-
-    if (!mounted) return;
-
+  void _showAbilityBottomSheet(AbilityInfo ability) {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) {
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height / 3,
-          ),
-          child: SizedBox(
-            width: double.infinity,
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                  children: [
-                    Text(
-                      ability.displayAbility,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      effect,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (_) => _AbilityBottomSheet(ability: ability),
     );
   }
 
@@ -625,6 +584,8 @@ Widget _linkTo(
 
 // Evolution Chain Widget
 class _EvolutionChain extends StatelessWidget {
+  static const double _possibleSpriteSize = 36;
+
   const _EvolutionChain({
     required this.node,
     required this.currentSpecies,
@@ -639,39 +600,45 @@ class _EvolutionChain extends StatelessWidget {
   final ColorScheme colorScheme;
   final double imageSize;
 
-  Widget _stage(EvolutionChainInfo n, {String? caption}) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Image.network(
-        n.spriteUrl,
-        height: imageSize,
-        width: imageSize,
-        fit: BoxFit.contain,
-      ),
-      const SizedBox(width: 8),
-      SizedBox(
-        height: imageSize,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            Text(
-              n.displayName,
-              style: textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w600),
-            ),
-            if (caption != null) ...[
+  Widget _stage(EvolutionChainInfo n, {String? caption, double? spriteSize}) {
+    final size = spriteSize ?? imageSize;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Image.network(
+          n.spriteUrl,
+          height: size,
+          width: size,
+          fit: BoxFit.contain,
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          height: size,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
               Text(
-                caption,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.outline,
+                n.displayName,
+                style: textTheme.bodyLarge!.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+              if (caption != null) ...[
+                Text(
+                  caption,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.outline,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -732,6 +699,7 @@ class _EvolutionChain extends StatelessWidget {
                         currentSpecies: currentSpecies,
                         textTheme: textTheme,
                         colorScheme: colorScheme,
+                        imageSize: imageSize,
                       ),
               ],
             ],
@@ -763,7 +731,10 @@ class _EvolutionChain extends StatelessWidget {
                               ? _linkTo(
                                   context,
                                   child,
-                                  _stage(child), // no caption
+                                  _stage(
+                                    child,
+                                    spriteSize: _possibleSpriteSize,
+                                  ), // no caption
                                   currentSpecies: currentSpecies,
                                 )
                               : // recursive call
@@ -772,7 +743,7 @@ class _EvolutionChain extends StatelessWidget {
                                   currentSpecies: currentSpecies,
                                   textTheme: textTheme,
                                   colorScheme: colorScheme,
-                                  imageSize: 36,
+                                  imageSize: _possibleSpriteSize,
                                 ),
                       ],
                     ),
@@ -861,4 +832,70 @@ Widget _statBar(
       ),
     ],
   );
+}
+
+class _AbilityBottomSheet extends StatefulWidget {
+  const _AbilityBottomSheet({required this.ability});
+
+  final AbilityInfo ability;
+
+  @override
+  State<_AbilityBottomSheet> createState() => _AbilityBottomSheetState();
+}
+
+class _AbilityBottomSheetState extends State<_AbilityBottomSheet> {
+  late final Future<String> _effectFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _effectFuture = PokemonApi.getAbilityEffect(widget.ability.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ability = widget.ability;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height / 3,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ability.displayAbility, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 12),
+                FutureBuilder<String>(
+                  future: _effectFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    final effect = snapshot.hasError
+                        ? 'No ability info available.'
+                        : snapshot.data!;
+
+                    return Text(
+                      effect,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
