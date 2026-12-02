@@ -8,7 +8,7 @@ import 'package:pokemon/theme/type_colors.dart';
 import 'package:pokemon/widgets/pokemon_grid.dart';
 import 'package:pokemon/widgets/section_header.dart';
 import 'package:pokemon/widgets/chip_row.dart';
-import 'package:pokemon/widgets/skeletons/chipRowSkeleton.dart';
+import 'package:pokemon/widgets/skeletons/chip_row_skeleton.dart';
 
 class PokemonTypeScreen extends StatefulWidget {
   const PokemonTypeScreen({super.key, required this.type, this.typeInfo});

@@ -23,9 +23,8 @@ class ChipRowSkeleton extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
           itemCount: itemCount,
-          separatorBuilder: (_, __) =>
-              const SizedBox(width: AppSpacing.gridGap),
-          itemBuilder: (_, __) => Material(
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.gridGap),
+          itemBuilder: (_, _) => Material(
             color: cardSurface(Theme.of(context).colorScheme),
             borderRadius: BorderRadius.circular(8),
             child: const SizedBox(width: 100, height: 44),
