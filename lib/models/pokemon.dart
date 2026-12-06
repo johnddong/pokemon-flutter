@@ -8,6 +8,7 @@ class Pokemon {
     required this.id,
     required this.name,
     required this.speciesId,
+    required this.speciesName,
     required this.isDefault,
     this.formName,
     required this.imageUrl,
@@ -21,6 +22,7 @@ class Pokemon {
   final int id;
   final String name;
   final int speciesId;
+  final String speciesName;
   final bool isDefault;
   final String? formName;
   final String? imageUrl;
@@ -88,6 +90,7 @@ class Pokemon {
     return Pokemon(
       id: json['id'] as int,
       speciesId: (species['url'] as String).idFromUrl,
+      speciesName: species['name'] as String,
       name: json['name'] as String,
       isDefault: json['is_default'] as bool,
       formName: formName,
