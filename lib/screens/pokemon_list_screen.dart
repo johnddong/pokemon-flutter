@@ -146,7 +146,7 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
         actions: [
           IconButton(
             tooltip: 'Favorites',
-            icon: const Icon(Icons.favorite),
+            icon: const Icon(Icons.bookmark_outlined),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(

@@ -44,7 +44,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
     _pokemonFuture = PokemonApi.getPokemonByName(widget.idOrName);
     // get species
     _speciesFuture = _pokemonFuture.then(
-      (pokemon) => PokemonApi.getSpecies(pokemon.id),
+      (pokemon) => PokemonApi.getSpecies(pokemon.speciesId),
     );
     // favorite toggle
     _pokemonFuture.then((pokemon) async {
@@ -71,10 +71,10 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
           // favorite button
           IconButton(
             icon: _isFavorite
-                ? const Icon(Icons.star)
-                : const Icon(Icons.grade_outlined),
+                ? const Icon(Icons.bookmark)
+                : const Icon(Icons.bookmark_border),
             color: _isFavorite ? Colors.amber : null,
-            tooltip: _isFavorite ? 'Remove favorite' : 'Add favorite',
+            tooltip: _isFavorite ? 'Remove' : 'Save',
             onPressed: () async {
               final pokemon = await _pokemonFuture;
               final pokemonUrl = Uri.https(
@@ -178,16 +178,54 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Pokédex ${pokemon.displayId}',
+                                    pokemon.displayId,
                                     style: textTheme.labelSmall!.copyWith(
                                       color: colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
-                                    'About ${pokemon.displayName}',
-                                    style: textTheme.headlineLarge!.copyWith(
-                                      fontWeight: FontWeight.w700,
+                                  // special form badge + display name
+                                  Text.rich(
+                                    TextSpan(
+                                      style: textTheme.headlineLarge!.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                      children: [
+                                        if (pokemon.formName != null) ...[
+                                          WidgetSpan(
+                                            alignment:
+                                                PlaceholderAlignment.middle,
+                                            child: Chip(
+                                              label: Text(
+                                                pokemon.formNameDisplayName,
+                                              ),
+                                              labelStyle: textTheme.labelMedium!
+                                                  .copyWith(
+                                                    color: colorScheme
+                                                        .onPrimaryContainer,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                              backgroundColor:
+                                                  colorScheme.primaryContainer,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(16),
+                                              ),
+                                              side: BorderSide.none,
+                                              visualDensity: VisualDensity(
+                                                vertical: -2,
+                                              ),
+                                              materialTapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
+                                            ),
+                                          ),
+                                          const WidgetSpan(
+                                            child: SizedBox(width: 12),
+                                          ),
+                                        ],
+                                        TextSpan(text: pokemon.displayName),
+                                      ],
                                     ),
                                   ),
                                   FutureBuilder<
@@ -200,6 +238,19 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                   >(
                                     future: _speciesFuture,
                                     builder: (context, snapshot) {
+                                      if (snapshot.hasError) {
+                                        return const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: 200,
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              'Unable to load Pokémon details',
+                                            ),
+                                          ),
+                                        );
+                                      }
+
                                       if (!snapshot.hasData) {
                                         return const Padding(
                                           padding: EdgeInsets.symmetric(
@@ -294,7 +345,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                           // evolution chain
                                           _EvolutionChain(
                                             node: evolutionChain,
-                                            currentSpecies: pokemon.name,
+                                            currentSpecies: pokemon.speciesName,
                                             textTheme: textTheme,
                                             colorScheme: colorScheme,
                                           ),
@@ -368,7 +419,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                                   Text(
                                                     evolutionChain.medianLabel(
                                                       evolutionChain,
-                                                      pokemon.name,
+                                                      pokemon.speciesName,
                                                     ),
                                                     style: TextStyle(
                                                       color: Theme.of(
