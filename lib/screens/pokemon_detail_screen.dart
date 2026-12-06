@@ -345,7 +345,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                           // evolution chain
                                           _EvolutionChain(
                                             node: evolutionChain,
-                                            currentSpecies: pokemon.name,
+                                            currentSpecies: pokemon.speciesName,
                                             textTheme: textTheme,
                                             colorScheme: colorScheme,
                                           ),
@@ -419,7 +419,7 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
                                                   Text(
                                                     evolutionChain.medianLabel(
                                                       evolutionChain,
-                                                      pokemon.name,
+                                                      pokemon.speciesName,
                                                     ),
                                                     style: TextStyle(
                                                       color: Theme.of(

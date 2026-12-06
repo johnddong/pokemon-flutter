@@ -10,6 +10,7 @@ Pokemon buildPokemon({
     id: 1,
     name: name,
     speciesId: 1,
+    speciesName: name,
     isDefault: isDefault,
     formName: formName,
     imageUrl: null,
