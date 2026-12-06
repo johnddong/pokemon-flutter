@@ -1,4 +1,5 @@
 import 'package:http/http.dart' as http;
+import 'package:pokemon/extensions/id_from_url.dart';
 import 'package:pokemon/models/evolution_chain.dart';
 import 'package:pokemon/models/gender_info.dart';
 import 'package:pokemon/models/generation_info.dart';
@@ -49,7 +50,31 @@ class PokemonApi {
 
     final Map<String, dynamic> data = json.decode(response.body);
 
-    return Pokemon.fromJson(data);
+    final pokemon = Pokemon.fromJson(data);
+
+    // special form pokemon
+    if (!pokemon.isDefault) {
+      final formName = await getSpecialFormPokemonByName(pokemon.name);
+      return Pokemon.fromJson(data, formName: formName);
+    }
+
+    return pokemon;
+  }
+
+  // get special form pokemon by name
+  static Future<String> getSpecialFormPokemonByName(String name) async {
+    final response = await http.get(
+      Uri.https(host, '/api/v2/pokemon-form/$name'),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to load special form pokemon: ${response.statusCode}',
+      );
+    }
+    final Map<String, dynamic> data = json.decode(response.body);
+
+    return data['form_name'] as String;
   }
 
   // get pokemon count
@@ -216,17 +241,13 @@ class PokemonApi {
 
     // get the generation info
     final url = data['generation']['url'] as String;
-    final generationId = int.parse(
-      url.split('/').where((part) => part.isNotEmpty).last,
-    );
+    final generationId = url.idFromUrl;
 
     final generationInfo = await getGeneration(generationId);
 
     // get the evolution chain
     final evolutionChainUrl = data['evolution_chain']['url'] as String;
-    final evolutionChainId = int.parse(
-      evolutionChainUrl.split('/').where((part) => part.isNotEmpty).last,
-    );
+    final evolutionChainId = evolutionChainUrl.idFromUrl;
 
     final evolutionChainInfo = await getEvolutionChain(evolutionChainId);
 
