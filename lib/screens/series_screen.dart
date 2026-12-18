@@ -1,0 +1,357 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:pokemon/models/card_list_item.dart';
+import 'package:pokemon/models/series.dart';
+import 'package:pokemon/models/series_list_item.dart';
+import 'package:pokemon/services/tcgdex_api.dart';
+import 'package:pokemon/theme/spacing.dart';
+import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/section_header.dart';
+import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
+
+class SeriesScreen extends StatefulWidget {
+  const SeriesScreen({super.key, required this.series});
+
+  final SeriesListItem series;
+
+  @override
+  State<SeriesScreen> createState() => _SeriesScreenState();
+}
+
+class _SeriesScreenState extends State<SeriesScreen> {
+  String? _selectedSetId;
+  late Future<Series> _seriesFuture;
+  final _pageController = PageController();
+  final _tabScrollController = ScrollController();
+  final Map<String, Future<Set>> _setFuture = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // series future
+    _seriesFuture = TcgdexApi.getSeriesById(widget.series.id);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _tabScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollTabIntoView(int index) {
+    if (!_tabScrollController.hasClients) return;
+    const itemExtent = 100.0 + AppSpacing.gridGap;
+    final viewport = _tabScrollController.position.viewportDimension;
+    final max = _tabScrollController.position.maxScrollExtent;
+    // put item center under viewport center
+    final target = itemExtent * index + 100 / 2 - viewport / 2;
+
+    _tabScrollController.animateTo(
+      target.clamp(0.0, max),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
+
+  // get cards by set id
+  Future<Set> _cacheSet(String setId) {
+    return _setFuture.putIfAbsent(setId, () => TcgdexApi.getSetById(setId));
+  }
+
+  // max 3 initials of set name
+  Widget logoFallback(BuildContext context, String name) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Text(
+        name
+            .split(' ')
+            .where((w) => w.isNotEmpty)
+            .map((w) => w[0])
+            .take(3)
+            .join()
+            .toUpperCase(),
+        style: textTheme.titleMedium?.copyWith(
+          color: colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.series.name)),
+      body: FutureBuilder<Series>(
+        future: _seriesFuture,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Could not load series ${snapshot.error}'),
+            );
+          }
+
+          if (snapshot.data == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final series = snapshot.data;
+          // api bug, due to no match found with passing seriesId on series.sets
+          // set the selected set id to the first set id
+          _selectedSetId ??= series!.sets.first.id;
+
+          // selected set
+          final selectedSet = series!.sets.firstWhere(
+            (set) => set.id == _selectedSetId,
+            orElse: () => series.sets.first,
+          );
+
+          final colorScheme = Theme.of(context).colorScheme;
+
+          return Column(
+            children: [
+              SizedBox(
+                height: 96,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.screen),
+                  child: ListView.separated(
+                    controller: _tabScrollController,
+                    scrollDirection: Axis.horizontal,
+                    itemCount: series.sets.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.gridGap),
+                    itemBuilder: (context, index) {
+                      final set = series.sets[index];
+                      final selected = set.id == selectedSet.id;
+                      return GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedSetId = set.id;
+                          });
+                          _pageController.animateToPage(
+                            index,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOut,
+                          );
+                        },
+                        child: SizedBox(
+                          width: 100,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: Material(
+                                  color: cardSurface(colorScheme),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(
+                                      color: selected
+                                          ? Theme.of(
+                                              context,
+                                            ).colorScheme.primary
+                                          : Colors.transparent,
+                                    ),
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.all(8),
+                                    child:
+                                        set.logo != null && set.logo!.isNotEmpty
+                                        ? Image.network(
+                                            '${set.logo}.webp',
+                                            fit: BoxFit.contain,
+                                            loadingBuilder:
+                                                (context, child, progress) {
+                                                  if (progress == null) {
+                                                    return child;
+                                                  }
+                                                  return const ImageShimmer();
+                                                },
+                                            errorBuilder: (_, _, _) =>
+                                                Image.network(
+                                                  '${set.logo}.png',
+                                                  fit: BoxFit.contain,
+                                                  errorBuilder: (_, _, _) =>
+                                                      logoFallback(
+                                                        context,
+                                                        set.name,
+                                                      ),
+                                                ),
+                                          )
+                                        // max 3 initials of set name
+                                        : logoFallback(context, set.name),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                set.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      fontWeight: selected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: selected
+                                          ? colorScheme.onSurface
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.belowTitle),
+              FutureBuilder<Set>(
+                future: _cacheSet(selectedSet.id),
+                builder: (context, snapshot) {
+                  final date = snapshot.data?.formattedReleaseDate;
+                  return SectionHeader(
+                    title: selectedSet.name,
+                    subtitle: 'Sets: ${selectedSet.cardCount.total}',
+                    trailing: date == null ? null : 'Released $date',
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.belowTitle),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: series.sets.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _selectedSetId = series.sets[index].id;
+                    });
+
+                    // scroll tab into view
+                    _scrollTabIntoView(index);
+                  },
+                  itemBuilder: (_, index) {
+                    final setId = series.sets[index].id;
+                    return FutureBuilder<Set>(
+                      future: _cacheSet(setId),
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Text(
+                              'Could not load cards ${snapshot.error}',
+                            ),
+                          );
+                        }
+
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+
+                        final set = snapshot.data!;
+                        final cards = set.cards ?? const <CardListItem>[];
+
+                        return GridView.builder(
+                          padding: EdgeInsets.fromLTRB(
+                            AppSpacing.screen,
+                            0,
+                            AppSpacing.screen,
+                            AppSpacing.betweenSections,
+                          ),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: AppSpacing.gridGap,
+                                crossAxisSpacing: AppSpacing.gridGap,
+                                childAspectRatio: .65,
+                              ),
+                          itemCount: cards.length,
+                          itemBuilder: (context, index) {
+                            final card = cards[index];
+                            return Material(
+                              color: cardSurface(colorScheme),
+                              borderRadius: BorderRadius.circular(12),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {},
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Expanded(
+                                        child: card.imageUrl != null
+                                            ? Image.network(
+                                                card.imageUrl!,
+                                                fit: BoxFit.contain,
+                                                // shimmer effect when loading
+                                                loadingBuilder:
+                                                    (context, child, progress) {
+                                                      if (progress == null) {
+                                                        return child; // loaded
+                                                      }
+                                                      return const ImageShimmer(); // or a shimmer / blurred card-shaped box
+                                                    },
+                                              )
+                                            : Center(child: Text(card.name)),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                card.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .bodyMedium
+                                                    ?.copyWith(
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                              ),
+                                            ),
+                                            Text(
+                                              '${card.formattedLocalId}/${cards.length}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
