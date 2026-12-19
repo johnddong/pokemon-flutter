@@ -4,11 +4,13 @@ import 'package:pokemon/theme/spacing.dart';
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
+    this.leading,
     required this.title,
     this.subtitle,
     this.trailing,
   });
 
+  final Widget? leading;
   final String title;
   final String? subtitle;
   final String? trailing;
@@ -24,11 +26,21 @@ class SectionHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              // leading set symbol
+              if (leading != null) ...[leading!],
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
           if (subtitle != null || trailing != null)
             Row(

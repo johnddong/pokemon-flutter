@@ -10,12 +10,14 @@ class ChipRow extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.colorOf,
+    this.avatarOf,
   });
 
   final List<String> items;
   final String selected;
   final ValueChanged<String> onSelected;
   final Color Function(String item)? colorOf;
+  final Widget? Function(String item)? avatarOf;
 
   @override
   Widget build(BuildContext context) {
@@ -28,12 +30,15 @@ class ChipRow extends StatelessWidget {
       ),
       child: SizedBox(
         height: 44,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.gridGap),
-          itemBuilder: (context, index) => _chip(context, items[index]),
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.screen),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.length,
+            separatorBuilder: (_, _) =>
+                const SizedBox(width: AppSpacing.gridGap),
+            itemBuilder: (context, index) => _chip(context, items[index]),
+          ),
         ),
       ),
     );
@@ -48,7 +53,9 @@ class ChipRow extends StatelessWidget {
     final accent = color ?? colorScheme.onSurface;
 
     return ChoiceChip(
-      avatar: color == null ? null : Icon(Icons.circle, size: 10, color: color),
+      avatar:
+          avatarOf?.call(item) ??
+          (color == null ? null : Icon(Icons.circle, size: 10, color: color)),
       label: Text(item.capitalized),
       selected: isSelected,
       showCheckmark: false,

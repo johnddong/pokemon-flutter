@@ -46,3 +46,6 @@ app.*.map.json
 
 # Claude.md
 CLAUDE.md
+
+# Flutter DevTools
+devtools_options.yaml

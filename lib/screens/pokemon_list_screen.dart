@@ -2,16 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:pokemon/extensions/string_capitalized.dart';
 import 'package:pokemon/models/generation_info.dart';
+import 'package:pokemon/models/series_list_item.dart';
 import 'package:pokemon/models/type_info.dart';
 import 'package:pokemon/screens/pokemon_favorite_screen.dart';
 import 'package:pokemon/screens/pokemon_generation_screen.dart';
 import 'package:pokemon/screens/pokemon_type_screen.dart';
+import 'package:pokemon/screens/series_screen.dart';
+import 'package:pokemon/services/tcgdex_api.dart';
 import 'package:pokemon/theme/region_starters.dart';
 import 'package:pokemon/theme/spacing.dart';
 import 'package:pokemon/theme/type_colors.dart';
 import 'package:pokemon/theme/type_mascots.dart';
 import 'package:pokemon/widgets/pokemon_grid.dart';
 import 'package:pokemon/widgets/section_header.dart';
+import 'package:pokemon/widgets/series_card.dart';
 import 'pokemon_detail_screen.dart';
 import 'package:pokemon/services/api.dart';
 import 'package:pokemon/models/pokemon_list_item.dart';
@@ -86,10 +90,12 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
     } catch (_) {}
   }
 
-  // load more pokémon
-  final List<PokemonListItem> _pokemon = [];
+  // placeholder for By series section
+  static const int _seriesPlaceholderCount = 8;
   // placeholder for By type section
   static const int _typePlaceholderCount = 18;
+  // load more pokémon
+  final List<PokemonListItem> _pokemon = [];
   static const int _pageSize = 10;
   int _offset = 0;
   int _count = 0;
@@ -124,9 +130,30 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
     }
   }
 
+  // load Mega Evolution series
+  List<SeriesListItem>? _allSeries;
+  Future<void> _loadSeries() async {
+    try {
+      final allSeries = await TcgdexApi.getAllSeries();
+      // remove series with no logo
+      allSeries.removeWhere(
+        (series) => series.logo == null || series.logo!.isEmpty,
+      );
+
+      setState(() {
+        _allSeries = allSeries;
+      });
+    } catch (_) {
+      setState(() {
+        _allSeries = [];
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadSeries();
     _loadTypes();
     _loadGenerations();
     _loadNames();
@@ -165,6 +192,64 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
       ),
       body: CustomScrollView(
         slivers: [
+          // By series section
+          SliverToBoxAdapter(
+            child: SectionHeader(
+              title: 'By series',
+              subtitle: _allSeries == null
+                  ? '' // empty space
+                  : '${_allSeries!.length} series',
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                top: AppSpacing.belowTitle,
+                bottom: AppSpacing.betweenSections,
+              ),
+              child: SizedBox(
+                height: 96,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.screen),
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _allSeries?.length ?? _seriesPlaceholderCount,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: AppSpacing.gridGap),
+                    itemBuilder: (context, index) {
+                      // placeholder for By series section
+                      if (_allSeries == null) {
+                        return SizedBox(
+                          width: 100,
+                          child: Material(
+                            color: cardSurface(Theme.of(context).colorScheme),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        );
+                      }
+                      final series = _allSeries![index];
+                      return SizedBox(
+                        width: 100,
+                        child: SeriesCard(
+                          id: series.id,
+                          name: series.name,
+                          logo: series.logo,
+                          onTap: (seriesId) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    SeriesScreen(series: series),
+                              ),
+                            );
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
           // By type section
           SliverToBoxAdapter(
             child: SectionHeader(
