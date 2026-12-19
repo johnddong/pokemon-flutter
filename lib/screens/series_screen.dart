@@ -23,6 +23,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
   final _pageController = PageController();
   final _tabScrollController = ScrollController();
   final Map<String, Future<Set>> _setFuture = {};
+  bool _animatingToPage = false;
 
   @override
   void initState() {
@@ -53,9 +54,32 @@ class _SeriesScreenState extends State<SeriesScreen> {
     );
   }
 
+  Future<void> _animateToSetPage(int index) async {
+    _animatingToPage = true;
+    try {
+      await _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    } finally {
+      if (mounted) {
+        _animatingToPage = false;
+      }
+    }
+  }
+
   // get cards by set id
   Future<Set> _cacheSet(String setId) {
-    return _setFuture.putIfAbsent(setId, () => TcgdexApi.getSetById(setId));
+    return _setFuture.putIfAbsent(setId, () async {
+      try {
+        return await TcgdexApi.getSetById(setId);
+      } catch (_) {
+        // remove from cache if error
+        _setFuture.remove(setId);
+        rethrow;
+      }
+    });
   }
 
   // max 3 initials of set name
@@ -108,6 +132,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
           );
 
           final colorScheme = Theme.of(context).colorScheme;
+          final textTheme = Theme.of(context).textTheme;
 
           return Column(
             children: [
@@ -129,11 +154,10 @@ class _SeriesScreenState extends State<SeriesScreen> {
                           setState(() {
                             _selectedSetId = set.id;
                           });
-                          _pageController.animateToPage(
-                            index,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
-                          );
+                          // scroll tab into view
+                          _scrollTabIntoView(index);
+                          // animate to set page
+                          _animateToSetPage(index);
                         },
                         child: SizedBox(
                           width: 100,
@@ -189,15 +213,14 @@ class _SeriesScreenState extends State<SeriesScreen> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(
-                                      fontWeight: selected
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                      color: selected
-                                          ? colorScheme.onSurface
-                                          : colorScheme.onSurfaceVariant,
-                                    ),
+                                style: textTheme.bodyMedium?.copyWith(
+                                  fontWeight: selected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: selected
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onSurfaceVariant,
+                                ),
                               ),
                             ],
                           ),
@@ -211,10 +234,32 @@ class _SeriesScreenState extends State<SeriesScreen> {
               FutureBuilder<Set>(
                 future: _cacheSet(selectedSet.id),
                 builder: (context, snapshot) {
-                  final date = snapshot.data?.formattedReleaseDate;
+                  final data = snapshot.data;
+                  final date = data != null && data.id == selectedSet.id
+                      ? data.formattedReleaseDate
+                      : null;
+                  final symbol = selectedSet.symbol;
                   return SectionHeader(
-                    title: selectedSet.name,
-                    subtitle: 'Sets: ${selectedSet.cardCount.total}',
+                    leading: symbol != null
+                        ? Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Image.network(
+                              '$symbol.webp',
+                              fit: BoxFit.contain,
+                              width: 24,
+                              height: 24,
+                              // fallback to initial of set name
+                              errorBuilder: (_, _, _) {
+                                return _leadingInitial(
+                                  context,
+                                  selectedSet.name,
+                                );
+                              },
+                            ),
+                          )
+                        : null,
+                    title: '${selectedSet.name} card list',
+                    subtitle: 'Cards: ${selectedSet.cardCount.total}',
                     trailing: date == null ? null : 'Released $date',
                   );
                 },
@@ -225,6 +270,9 @@ class _SeriesScreenState extends State<SeriesScreen> {
                   controller: _pageController,
                   itemCount: series.sets.length,
                   onPageChanged: (index) {
+                    // if animating to page, don't change the selected set
+                    if (_animatingToPage) return;
+
                     setState(() {
                       _selectedSetId = series.sets[index].id;
                     });
@@ -354,4 +402,31 @@ class _SeriesScreenState extends State<SeriesScreen> {
       ),
     );
   }
+}
+
+// leading initial of set name
+Widget _leadingInitial(BuildContext context, String setName) {
+  final textTheme = Theme.of(context).textTheme;
+  final colorScheme = Theme.of(context).colorScheme;
+
+  return DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: colorScheme.onSurface),
+    ),
+    child: SizedBox(
+      width: 24,
+      height: 24,
+      child: Center(
+        child: Text(
+          setName.isNotEmpty ? setName[0].toUpperCase() : '',
+          style: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: colorScheme.onSurface,
+            height: 1,
+          ),
+        ),
+      ),
+    ),
+  );
 }

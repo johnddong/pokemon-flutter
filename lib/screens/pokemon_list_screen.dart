@@ -16,6 +16,7 @@ import 'package:pokemon/theme/type_mascots.dart';
 import 'package:pokemon/widgets/pokemon_grid.dart';
 import 'package:pokemon/widgets/section_header.dart';
 import 'package:pokemon/widgets/series_card.dart';
+import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 import 'pokemon_detail_screen.dart';
 import 'package:pokemon/services/api.dart';
 import 'package:pokemon/models/pokemon_list_item.dart';
@@ -90,10 +91,12 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
     } catch (_) {}
   }
 
-  // load more pokémon
-  final List<PokemonListItem> _pokemon = [];
+  // placeholder for By series section
+  static const int _seriesPlaceholderCount = 8;
   // placeholder for By type section
   static const int _typePlaceholderCount = 18;
+  // load more pokémon
+  final List<PokemonListItem> _pokemon = [];
   static const int _pageSize = 10;
   int _offset = 0;
   int _count = 0;
@@ -211,10 +214,20 @@ class _PokemonListScreenState extends State<PokemonListScreen> {
                   padding: const EdgeInsets.only(left: AppSpacing.screen),
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _allSeries?.length ?? 0,
+                    itemCount: _allSeries?.length ?? _seriesPlaceholderCount,
                     separatorBuilder: (_, _) =>
                         const SizedBox(width: AppSpacing.gridGap),
                     itemBuilder: (context, index) {
+                      // placeholder for By series section
+                      if (_allSeries == null) {
+                        return SizedBox(
+                          width: 100,
+                          child: Material(
+                            color: cardSurface(Theme.of(context).colorScheme),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        );
+                      }
                       final series = _allSeries![index];
                       return SizedBox(
                         width: 100,
