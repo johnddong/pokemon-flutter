@@ -16,7 +16,6 @@ import 'package:pokemon/theme/type_mascots.dart';
 import 'package:pokemon/widgets/pokemon_grid.dart';
 import 'package:pokemon/widgets/section_header.dart';
 import 'package:pokemon/widgets/series_card.dart';
-import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 import 'pokemon_detail_screen.dart';
 import 'package:pokemon/services/api.dart';
 import 'package:pokemon/models/pokemon_list_item.dart';
