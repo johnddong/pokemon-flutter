@@ -22,6 +22,7 @@ class SeriesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final isLightMode = colorScheme.brightness == Brightness.light;
 
     return GestureDetector(
       onTap: () => onTap(id),
@@ -31,7 +32,9 @@ class SeriesCard extends StatelessWidget {
         children: [
           Expanded(
             child: Material(
-              color: cardSurface(colorScheme),
+              color: isLightMode
+                  ? Colors.transparent
+                  : cardSurface(colorScheme),
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: const EdgeInsets.all(4),
@@ -48,13 +51,12 @@ class SeriesCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
           Text(
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(
+            style: textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
           ),
