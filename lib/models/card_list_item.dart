@@ -14,6 +14,9 @@ class CardListItem {
   String? get imageUrl =>
       image == null || image!.isEmpty ? null : '$image/low.webp';
 
+  String? get previewImageUrl =>
+      image == null || image!.isEmpty ? null : '$image/high.webp';
+
   String get formattedLocalId {
     final formatted = int.tryParse(localId);
     if (formatted == null) return localId;
