@@ -39,18 +39,30 @@ class CardPreviewOverlay extends StatefulWidget {
 class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
   late final PageController _pageController;
   late int _index;
+  // transformation controller for zoom and pan
+  late TransformationController _transformationController;
+  bool _zoomed = false;
 
   @override
   void initState() {
     super.initState();
     _index = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
+    _transformationController = TransformationController();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
+    _transformationController.dispose();
     super.dispose();
+  }
+
+  // sync zoom state
+  void _syncZoom() {
+    final zoomed = _transformationController.value.getMaxScaleOnAxis() > 1;
+    if (zoomed == _zoomed) return;
+    setState(() => _zoomed = zoomed);
   }
 
   @override
@@ -79,14 +91,22 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
                     aspectRatio: 63 / 85,
                     child: PageView.builder(
                       controller: _pageController,
+                      physics: _zoomed
+                          ? const NeverScrollableScrollPhysics()
+                          : const PageScrollPhysics(),
                       itemCount: widget.cards.length,
                       onPageChanged: (index) {
                         setState(() {
                           _index = index;
+                          // reset pan and zoom to default
+                          _transformationController.value = Matrix4.identity();
+                          _zoomed = false;
                         });
                       },
                       itemBuilder: (context, index) => _CardPreviewPage(
                         previewImageUrl: widget.cards[index].previewImageUrl,
+                        transformationController: _transformationController,
+                        onInteraction: _syncZoom,
                       ),
                     ),
                   ),
@@ -129,9 +149,15 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
 
 // build swipeable card preview page
 class _CardPreviewPage extends StatelessWidget {
-  const _CardPreviewPage({required this.previewImageUrl});
+  const _CardPreviewPage({
+    required this.previewImageUrl,
+    required this.transformationController,
+    required this.onInteraction,
+  });
 
   final String? previewImageUrl;
+  final TransformationController transformationController;
+  final VoidCallback onInteraction;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +195,9 @@ class _CardPreviewPage extends StatelessWidget {
       child: InteractiveViewer(
         maxScale: 3,
         minScale: 1,
+        transformationController: transformationController,
+        onInteractionUpdate: (_) => onInteraction(),
+        onInteractionEnd: (_) => onInteraction(),
         child: Image.network(
           previewImageUrl!,
           fit: BoxFit.contain,
