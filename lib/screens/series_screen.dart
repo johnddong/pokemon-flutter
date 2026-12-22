@@ -5,6 +5,7 @@ import 'package:pokemon/models/series_list_item.dart';
 import 'package:pokemon/services/tcgdex_api.dart';
 import 'package:pokemon/theme/spacing.dart';
 import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/card_preview_overlay.dart';
 import 'package:pokemon/widgets/section_header.dart';
 import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 
@@ -258,7 +259,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
                             ),
                           )
                         : null,
-                    title: '${selectedSet.name} card list',
+                    title: selectedSet.name,
                     subtitle: 'Cards: ${selectedSet.cardCount.total}',
                     trailing: date == null ? null : 'Released $date',
                   );
@@ -320,74 +321,20 @@ class _SeriesScreenState extends State<SeriesScreen> {
                           itemCount: cards.length,
                           itemBuilder: (context, index) {
                             final card = cards[index];
-                            return Material(
-                              color: cardSurface(colorScheme),
-                              borderRadius: BorderRadius.circular(12),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
-                                onTap: () {},
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 8,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Expanded(
-                                        child: card.imageUrl != null
-                                            ? Image.network(
-                                                card.imageUrl!,
-                                                fit: BoxFit.contain,
-                                                // shimmer effect when loading
-                                                loadingBuilder:
-                                                    (context, child, progress) {
-                                                      if (progress == null) {
-                                                        return child; // loaded
-                                                      }
-                                                      return const ImageShimmer(); // or a shimmer / blurred card-shaped box
-                                                    },
-                                              )
-                                            : Center(child: Text(card.name)),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                card.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: Theme.of(context)
-                                                    .textTheme
-                                                    .bodyMedium
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                    ),
-                                              ),
-                                            ),
-                                            Text(
-                                              '${card.formattedLocalId}/${cards.length}',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .bodySmall
-                                                  ?.copyWith(
-                                                    color: colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+
+                            return _CardGridTile(
+                              card: card,
+                              totalCards: cards.length,
+                              onTap: () {},
+                              onPreview: card.previewImageUrl == null
+                                  ? null
+                                  : () {
+                                      showCardPreview(
+                                        context: context,
+                                        cards: cards,
+                                        initialIndex: index,
+                                      );
+                                    },
                             );
                           },
                         );
@@ -429,4 +376,104 @@ Widget _leadingInitial(BuildContext context, String setName) {
       ),
     ),
   );
+}
+
+// card grid tile
+class _CardGridTile extends StatelessWidget {
+  const _CardGridTile({
+    required this.card,
+    required this.totalCards,
+    required this.onTap,
+    required this.onPreview,
+  });
+
+  final CardListItem card;
+  final int totalCards;
+  final VoidCallback onTap;
+  final VoidCallback? onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: cardSurface(colorScheme),
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        onLongPress: onPreview,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            children: [
+              Expanded(
+                child: card.imageUrl != null
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.network(
+                            card.imageUrl!,
+                            fit: BoxFit.contain,
+                            loadingBuilder: (context, child, progress) {
+                              if (progress == null) return child;
+                              return const ImageShimmer();
+                            },
+                          ),
+                          if (onPreview != null)
+                            Positioned(
+                              right: 7,
+                              bottom: 7,
+                              child: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Colors.black12,
+                                  foregroundColor: Colors.white,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                onPressed: onPreview,
+                                icon: const Icon(Icons.open_in_full, size: 16),
+                                tooltip: 'Preview card',
+                              ),
+                            ),
+                        ],
+                      )
+                    : Center(child: Text(card.name)),
+              ),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        card.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${card.formattedLocalId}/$totalCards',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
