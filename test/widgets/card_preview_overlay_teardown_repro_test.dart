@@ -1,6 +1,4 @@
 import 'dart:io';
-
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card_list_item.dart';
@@ -65,7 +63,9 @@ void main() {
     await _openPreview(tester);
     await _pinchOpen(tester);
 
-    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
     final scale = viewer.transformationController!.value.getMaxScaleOnAxis();
     // ignore: avoid_print
     print('scale after pinch: $scale');
@@ -76,7 +76,9 @@ void main() {
     await _openPreview(tester);
     await _pinchOpen(tester);
 
-    final viewer = tester.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
     final onUpdate = viewer.onInteractionUpdate;
     final onEnd = viewer.onInteractionEnd;
     expect(onUpdate, isNotNull);
@@ -111,7 +113,9 @@ void main() {
     await _pinchOpen(tester);
 
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.removeRoute(ModalRoute.of(tester.element(find.byType(InteractiveViewer)))!);
+    navigator.removeRoute(
+      ModalRoute.of(tester.element(find.byType(InteractiveViewer)))!,
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
