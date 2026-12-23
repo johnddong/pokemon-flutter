@@ -61,6 +61,7 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
 
   // sync zoom state
   void _syncZoom() {
+    if (!mounted) return;
     final zoomed =
         _getTransformationController(_index).value.getMaxScaleOnAxis() > 1.01;
     if (zoomed == _zoomed) return;
