@@ -40,5 +40,5 @@ flutter run
 
 ## 資料來源
 
-- [PokéAPI](https://pokeapi.co/)：寶可夢資料與圖片
-- [TCGdex](https://tcgdex.dev/)：英文版卡牌資料與卡圖
+- [PokéAPI](https://pokeapi.co/)：寶可夢資料
+- [TCGdex](https://tcgdex.dev/)：卡牌資料
