@@ -40,7 +40,7 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
   late final PageController _pageController;
   late int _index;
   // transformation controller for zoom and pan
-  late TransformationController _transformationController;
+  final Map<int, TransformationController> _transformationControllers = {};
   bool _zoomed = false;
 
   @override
@@ -48,21 +48,30 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
     super.initState();
     _index = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
-    _transformationController = TransformationController();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _transformationController.dispose();
+    for (final controller in _transformationControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   // sync zoom state
   void _syncZoom() {
-    final zoomed = _transformationController.value.getMaxScaleOnAxis() > 1;
+    final zoomed =
+        _getTransformationController(_index).value.getMaxScaleOnAxis() > 1.01;
     if (zoomed == _zoomed) return;
     setState(() => _zoomed = zoomed);
+  }
+
+  TransformationController _getTransformationController(int index) {
+    return _transformationControllers.putIfAbsent(
+      index,
+      TransformationController.new,
+    );
   }
 
   @override
@@ -96,16 +105,17 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
                           : const PageScrollPhysics(),
                       itemCount: widget.cards.length,
                       onPageChanged: (index) {
-                        setState(() {
-                          _index = index;
-                          // reset pan and zoom to default
-                          _transformationController.value = Matrix4.identity();
-                          _zoomed = false;
-                        });
+                        // reset pan and zoom on the left page
+                        _transformationControllers[_index]?.value =
+                            Matrix4.identity();
+                        setState(() => _index = index);
+                        _syncZoom();
                       },
                       itemBuilder: (context, index) => _CardPreviewPage(
                         previewImageUrl: widget.cards[index].previewImageUrl,
-                        transformationController: _transformationController,
+                        transformationController: _getTransformationController(
+                          index,
+                        ),
                         onInteraction: _syncZoom,
                       ),
                     ),
