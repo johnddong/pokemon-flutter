@@ -18,9 +18,12 @@
 | :---: | :---: | :---: |
 | ![尼多力諾詳情](docs/screenshots/detail-nidorino.png) | ![Pokémon GO 卡牌清單](docs/screenshots/series.png) | ![Mewtwo V 卡牌預覽](docs/screenshots/card-preview.png) |
 
-## 執行
+## 環境需求
 
-安裝 [Flutter](https://docs.flutter.dev/get-started/install) 並連接裝置或啟動模擬器。使用 iOS 模擬器需安裝 [Xcode](https://developer.apple.com/xcode/)。
+- [Flutter](https://docs.flutter.dev/get-started/install)
+- [Xcode](https://developer.apple.com/xcode/)：iOS 模擬器
+
+## 執行
 
 ```bash
 git clone https://github.com/johnddong/pokemon-flutter.git
@@ -33,10 +36,17 @@ flutter run
 
 ## 專案結構
 
-- [`lib/screens/`](lib/screens/)、[`lib/widgets/`](lib/widgets/)：頁面與共用元件
-- [`lib/services/`](lib/services/)、[`lib/models/`](lib/models/)：API、本機收藏與資料模型
-- [`lib/theme/`](lib/theme/)、[`lib/extensions/`](lib/extensions/)：配色、間距與字串擴充
-- [`test/`](test/)：資料模型與畫面互動測試
+```text
+lib/
+├── main.dart
+├── screens/      # 頁面
+├── widgets/      # 共用元件
+├── services/     # API 與本機收藏
+├── models/       # 資料模型
+├── theme/        # 配色與間距
+└── extensions/   # 字串擴充
+test/             # 單元與 Widget 測試
+```
 
 ## 資料來源
 
