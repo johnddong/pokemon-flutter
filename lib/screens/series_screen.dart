@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card_list_item.dart';
 import 'package:pokemon/models/series.dart';
 import 'package:pokemon/models/series_list_item.dart';
+import 'package:pokemon/screens/card_detail.dart';
 import 'package:pokemon/services/tcgdex_api.dart';
 import 'package:pokemon/theme/spacing.dart';
 import 'package:pokemon/theme/type_colors.dart';
@@ -325,7 +326,16 @@ class _SeriesScreenState extends State<SeriesScreen> {
                             return _CardGridTile(
                               card: card,
                               totalCards: cards.length,
-                              onTap: () {},
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => CardDetailScreen(
+                                      cardId: card.id,
+                                      cardName: card.name,
+                                    ),
+                                  ),
+                                );
+                              },
                               onPreview: card.previewImageUrl == null
                                   ? null
                                   : () {
@@ -419,6 +429,15 @@ class _CardGridTile extends StatelessWidget {
                             loadingBuilder: (context, child, progress) {
                               if (progress == null) return child;
                               return const ImageShimmer();
+                            },
+                            errorBuilder: (_, _, _) {
+                              return Center(
+                                child: Icon(
+                                  Icons.image_not_supported,
+                                  size: 38,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              );
                             },
                           ),
                           if (onPreview != null)

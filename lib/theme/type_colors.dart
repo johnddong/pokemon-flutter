@@ -25,7 +25,18 @@ Color typeColor(String type) {
   };
 }
 
-/// White GO type glyph on transparent (tight-trimmed).
+// convert tcgdex type to match the asset name for the type badge (e.g. colorless -> normal)
+String tcgTypeKey(String type) {
+  return switch (type.toLowerCase()) {
+    'colorless' => 'normal',
+    'lightning' => 'electric',
+    'darkness' => 'dark',
+    'metal' => 'steel',
+    final value => value,
+  };
+}
+
+// get the asset name for the type badge
 String typeBadgeAsset(String type) => 'assets/types/$type.png';
 
 // card surface color for light and dark modes

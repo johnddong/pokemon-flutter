@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card_list_item.dart';
+import 'package:pokemon/screens/card_detail.dart';
 import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 
 const double _previewPadding = 4;
@@ -112,12 +113,26 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
                         setState(() => _index = index);
                         _syncZoom();
                       },
-                      itemBuilder: (context, index) => _CardPreviewPage(
-                        previewImageUrl: widget.cards[index].previewImageUrl,
-                        transformationController: _getTransformationController(
-                          index,
+                      itemBuilder: (context, index) => GestureDetector(
+                        onTap: _zoomed
+                            ? null
+                            : () {
+                                final card = widget.cards[index];
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => CardDetailScreen(
+                                      cardId: card.id,
+                                      cardName: card.name,
+                                    ),
+                                  ),
+                                );
+                              },
+                        child: _CardPreviewPage(
+                          previewImageUrl: widget.cards[index].previewImageUrl,
+                          transformationController:
+                              _getTransformationController(index),
+                          onInteraction: _syncZoom,
                         ),
-                        onInteraction: _syncZoom,
                       ),
                     ),
                   ),
