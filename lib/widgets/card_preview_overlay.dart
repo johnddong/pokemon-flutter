@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card_list_item.dart';
+import 'package:pokemon/models/series_list_item.dart';
+import 'package:pokemon/screens/card_detail.dart';
 import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 
 const double _previewPadding = 4;
@@ -8,6 +10,7 @@ void showCardPreview({
   required BuildContext context,
   required List<CardListItem> cards,
   required int initialIndex,
+  required SeriesListItem series,
 }) {
   showGeneralDialog(
     context: context,
@@ -15,8 +18,11 @@ void showCardPreview({
     barrierLabel: 'Close card preview',
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 200),
-    pageBuilder: (context, _, _) =>
-        CardPreviewOverlay(cards: cards, initialIndex: initialIndex),
+    pageBuilder: (context, _, _) => CardPreviewOverlay(
+      cards: cards,
+      initialIndex: initialIndex,
+      series: series,
+    ),
     transitionBuilder: (context, animation, secondaryAnimation, child) =>
         ScaleTransition(scale: animation, child: child),
   );
@@ -27,10 +33,12 @@ class CardPreviewOverlay extends StatefulWidget {
     super.key,
     required this.cards,
     required this.initialIndex,
+    required this.series,
   });
 
   final List<CardListItem> cards;
   final int initialIndex;
+  final SeriesListItem series;
 
   @override
   State<CardPreviewOverlay> createState() => _CardPreviewOverlayState();
@@ -112,12 +120,26 @@ class _CardPreviewOverlayState extends State<CardPreviewOverlay> {
                         setState(() => _index = index);
                         _syncZoom();
                       },
-                      itemBuilder: (context, index) => _CardPreviewPage(
-                        previewImageUrl: widget.cards[index].previewImageUrl,
-                        transformationController: _getTransformationController(
-                          index,
+                      itemBuilder: (context, index) => GestureDetector(
+                        onTap: _zoomed
+                            ? null
+                            : () {
+                                final card = widget.cards[index];
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (context) => CardDetailScreen(
+                                      cardId: card.id,
+                                      series: widget.series,
+                                    ),
+                                  ),
+                                );
+                              },
+                        child: _CardPreviewPage(
+                          previewImageUrl: widget.cards[index].previewImageUrl,
+                          transformationController:
+                              _getTransformationController(index),
+                          onInteraction: _syncZoom,
                         ),
-                        onInteraction: _syncZoom,
                       ),
                     ),
                   ),

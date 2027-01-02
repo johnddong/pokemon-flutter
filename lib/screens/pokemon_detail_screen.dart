@@ -12,6 +12,8 @@ import 'package:pokemon/services/api.dart';
 import 'package:pokemon/extensions/string_capitalized.dart';
 import 'package:pokemon/services/favorites_store.dart';
 import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/link_text.dart';
+import 'package:pokemon/widgets/load_error_view.dart';
 import 'package:pokemon/widgets/type_badge.dart';
 
 class PokemonDetailScreen extends StatefulWidget {
@@ -103,20 +105,9 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
         builder: (context, snapshot) {
           // back to list
           if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.catching_pokemon, size: 72),
-                  const SizedBox(height: 16),
-                  Text('Pokémon not found'),
-                  const SizedBox(height: 16),
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Back to list'),
-                  ),
-                ],
-              ),
+            return LoadErrorView(
+              icon: Icons.catching_pokemon,
+              errorMessage: 'Pokemon not found',
             );
           }
 
@@ -467,29 +458,6 @@ class _PokemonDetailScreenState extends State<PokemonDetailScreen> {
   }
 }
 
-// show underline on link text
-class _LinkText extends StatelessWidget {
-  const _LinkText(this.text, {required this.style});
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-            width: 1,
-          ),
-        ),
-      ),
-      child: Text(text, style: style),
-    );
-  }
-}
-
 // types/weight/height/generation Widget
 class _Stat extends StatelessWidget {
   const _Stat({
@@ -549,7 +517,7 @@ class _Stat extends StatelessWidget {
                 children: [
                   TypeBadge(type: pokemon!.types[i]),
                   const SizedBox(width: 6),
-                  _LinkText(pokemon!.types[i].capitalized, style: valueStyle),
+                  LinkText(pokemon!.types[i].capitalized, style: valueStyle),
                 ],
               ),
             ),
@@ -558,7 +526,7 @@ class _Stat extends StatelessWidget {
         else if (onGenerationTap != null && generation != null)
           GestureDetector(
             onTap: () => onGenerationTap!(),
-            child: _LinkText(
+            child: LinkText(
               'Gen ${generation!.id} · ${generation!.displayName}',
               style: valueStyle,
             ),
@@ -601,7 +569,7 @@ class _Stat extends StatelessWidget {
 
             GestureDetector(
               onTap: () => onAbilityTap!(ability),
-              child: _LinkText(ability.displayAbility, style: valueStyle),
+              child: LinkText(ability.displayAbility, style: valueStyle),
             ),
           ],
         ]
