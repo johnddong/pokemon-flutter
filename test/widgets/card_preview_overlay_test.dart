@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card_list_item.dart';
+import 'package:pokemon/models/series_list_item.dart';
 import 'package:pokemon/widgets/card_preview_overlay.dart';
 
 import '../helpers/fake_tcgdex_http.dart';
+
+final _series = SeriesListItem(id: 'sv', name: 'Scarlet & Violet');
 
 final _pikachu = CardListItem(
   id: 'svp-101',
@@ -31,6 +34,7 @@ Future<void> _openPreview(
                 context: context,
                 cards: cards,
                 initialIndex: initialIndex,
+                series: _series,
               );
             },
             child: const Text('open'),
