@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:pokemon/models/card.dart' as tcgdex;
+import 'package:pokemon/models/series_list_item.dart';
 import 'package:pokemon/screens/pokemon_detail_screen.dart';
+import 'package:pokemon/screens/series_screen.dart';
 import 'package:pokemon/services/tcgdex_api.dart';
 import 'package:pokemon/theme/type_colors.dart';
+import 'package:pokemon/widgets/link_text.dart';
+import 'package:pokemon/widgets/load_error_view.dart';
 import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 import 'package:pokemon/widgets/type_badge.dart';
 
 class CardDetailScreen extends StatefulWidget {
-  const CardDetailScreen({
-    super.key,
-    required this.cardId,
-    required this.cardName,
-  });
+  const CardDetailScreen({super.key, required this.cardId, this.series});
 
   final String cardId;
-  final String cardName;
+  final SeriesListItem? series;
 
   @override
   State<CardDetailScreen> createState() => _CardDetailScreenState();
@@ -32,12 +32,15 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.cardName)),
+      appBar: AppBar(),
       body: FutureBuilder<tcgdex.Card>(
         future: _cardFuture,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('Could not load card ${snapshot.error}'));
+            return LoadErrorView(
+              icon: Icons.style_outlined,
+              errorMessage: 'Card not found',
+            );
           }
 
           if (snapshot.data == null) {
@@ -47,7 +50,6 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           final card = snapshot.data!;
           final textTheme = Theme.of(context).textTheme;
           final colorScheme = Theme.of(context).colorScheme;
-          print('card.id: ${card.id}');
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -155,9 +157,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
               if (card.description != null)
                 Text(
                   card.description!,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
                 ),
               // Abilities
               if (card.validAbilities.isNotEmpty) ...[
@@ -180,13 +180,13 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
               ],
               // Details
               const SizedBox(height: 16),
-              _DetailsSection(card: card),
+              _DetailsSection(card: card, series: widget.series),
               // Link to pokemon detail screen
               if (card.dexId != null) ...[
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
-                  label: Text('View Pokémon'),
-                  icon: Icon(Icons.catching_pokemon),
+                  label: const Text('View Pokémon'),
+                  icon: const Icon(Icons.catching_pokemon),
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -307,12 +307,11 @@ class _AttackSection extends StatelessWidget {
                     children: [
                       // Attack badges
                       if (attack.cost != null)
-                        for (var cost in attack.cost!) ...[
+                        for (var cost in attack.cost!)
                           TypeBadge(type: tcgTypeKey(cost), radius: 10),
-                        ],
                       // Attack name
                       if (attack.name != null) ...[
-                        const SizedBox(width: 2),
+                        if (attack.cost != null) const SizedBox(width: 2),
                         Expanded(
                           child: Text(
                             attack.name!,
@@ -335,7 +334,11 @@ class _AttackSection extends StatelessWidget {
                     ],
                   ),
                   // Effect
-                  if (attack.effect != null) Text(attack.effect!),
+                  if (attack.effect != null)
+                    Text(
+                      attack.effect!,
+                      style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
                   // Separator
                   if (index < attacks.length - 1) const SizedBox(height: 8),
                 ],
@@ -358,6 +361,8 @@ class _BattleStatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Row(
       spacing: 8,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,7 +373,10 @@ class _BattleStatsSection extends StatelessWidget {
             spacing: 8,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Weakness'),
+              Text(
+                'Weakness',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
               if (weaknesses != null)
                 Wrap(
                   spacing: 8,
@@ -399,7 +407,10 @@ class _BattleStatsSection extends StatelessWidget {
             spacing: 8,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Resistance'),
+              Text(
+                'Resistance',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
               if (resistances != null)
                 Wrap(
                   spacing: 8,
@@ -430,7 +441,10 @@ class _BattleStatsSection extends StatelessWidget {
             spacing: 8,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Retreat'),
+              Text(
+                'Retreat',
+                style: TextStyle(color: colorScheme.onSurfaceVariant),
+              ),
               if (retreat != null && retreat! > 0)
                 Wrap(
                   spacing: 4,
@@ -452,9 +466,10 @@ class _BattleStatsSection extends StatelessWidget {
 
 // Details Section
 class _DetailsSection extends StatelessWidget {
-  const _DetailsSection({required this.card});
+  const _DetailsSection({required this.card, this.series});
 
   final tcgdex.Card card;
+  final SeriesListItem? series;
 
   @override
   Widget build(BuildContext context) {
@@ -486,9 +501,6 @@ class _DetailsSection extends StatelessWidget {
                         fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         frameBuilder: (_, child, frame, _) {
-                          if (frame == null) {
-                            return const SizedBox(width: 20, height: 20);
-                          }
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: SizedBox(
@@ -499,7 +511,26 @@ class _DetailsSection extends StatelessWidget {
                           );
                         },
                       ),
-                    Expanded(child: Text(card.set.name)),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: series == null
+                            ? Text(card.set.name)
+                            : InkWell(
+                                child: LinkText(card.set.name),
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (context) => SeriesScreen(
+                                        series: series!,
+                                        initialSetId: card.set.id,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
                   ],
                 ),
                 Row(

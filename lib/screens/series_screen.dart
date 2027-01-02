@@ -11,9 +11,10 @@ import 'package:pokemon/widgets/section_header.dart';
 import 'package:pokemon/widgets/skeletons/image_shimmer.dart';
 
 class SeriesScreen extends StatefulWidget {
-  const SeriesScreen({super.key, required this.series});
+  const SeriesScreen({super.key, required this.series, this.initialSetId});
 
   final SeriesListItem series;
+  final String? initialSetId;
 
   @override
   State<SeriesScreen> createState() => _SeriesScreenState();
@@ -26,6 +27,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
   final _tabScrollController = ScrollController();
   final Map<String, Future<Set>> _setFuture = {};
   bool _animatingToPage = false;
+  bool _didJumpToInitialSet = false;
 
   @override
   void initState() {
@@ -125,13 +127,31 @@ class _SeriesScreenState extends State<SeriesScreen> {
           final series = snapshot.data;
           // api bug, due to no match found with passing seriesId on series.sets
           // set the selected set id to the first set id
-          _selectedSetId ??= series!.sets.first.id;
+          _selectedSetId ??= widget.initialSetId ?? series!.sets.first.id;
 
           // selected set
           final selectedSet = series!.sets.firstWhere(
             (set) => set.id == _selectedSetId,
             orElse: () => series.sets.first,
           );
+
+          // get index of selected set for jumping to initial set
+          final index = series.sets.indexWhere(
+            (set) => set.id == selectedSet.id,
+          );
+
+          // jump to initial set if initial set id is provided
+          if (!_didJumpToInitialSet && index > 0) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || _didJumpToInitialSet) return;
+              // wait for pageview to be attached
+              if (!_pageController.hasClients) return;
+
+              _didJumpToInitialSet = true;
+              _pageController.jumpToPage(index);
+              _scrollTabIntoView(index);
+            });
+          }
 
           final colorScheme = Theme.of(context).colorScheme;
           final textTheme = Theme.of(context).textTheme;
@@ -331,7 +351,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
                                   MaterialPageRoute(
                                     builder: (context) => CardDetailScreen(
                                       cardId: card.id,
-                                      cardName: card.name,
+                                      series: widget.series,
                                     ),
                                   ),
                                 );
@@ -343,6 +363,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
                                         context: context,
                                         cards: cards,
                                         initialIndex: index,
+                                        series: widget.series,
                                       );
                                     },
                             );
